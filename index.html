@@ -1,114 +1,151 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="dark">
+<html lang="id" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Portal Pengumpulan Tugas — Praktikum Jaringan Cerdas Multimedia</title>
-    <meta name="description" content="Website pengumpulan tugas UAS Praktikum Jaringan Cerdas Multimedia berisi 11 project interaktif berbasis AI, Jaringan, Multimedia, dan Game.">
+    <title>Mahesa Waskita — Arsip Tugas Jaringan Cerdas Multimedia</title>
+    <meta name="description" content="Website pengumpulan tugas UAS Praktikum Jaringan Cerdas Multimedia oleh Mahesa Waskita — 11 project interaktif berbasis AI, Jaringan, Multimedia, dan Game.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500;1,9..144,600&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/portal.css">
 </head>
 <body>
-    <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
-    <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+    <div class="canvas-dots" aria-hidden="true"></div>
+    <div class="cursor-aura" id="cursorAura" aria-hidden="true"></div>
 
-    <header class="topbar">
-        <div class="container topbar-inner">
+    <!-- Floating Pill Navbar -->
+    <header class="nav-wrap">
+        <nav class="navbar">
             <a href="./" class="brand">
-                <span class="brand-dot"></span>
-                <span>Portal<strong>UAS</strong></span>
+                <span class="brand-mark" aria-hidden="true">✦</span>
+                <span class="brand-text">Arsip<strong>UAS</strong></span>
             </a>
 
-            <div class="topbar-actions">
-                <span class="vercel-pill">
-                    <svg width="12" height="12" viewBox="0 0 76 65" fill="currentColor" aria-hidden="true">
-                        <path d="M37.5274 0L75.0548 65H0L37.5274 0Z"/>
-                    </svg>
-                    Vercel Ready
-                </span>
-                <button type="button" id="themeToggle" class="icon-btn" aria-label="Ganti Tema" title="Ganti Tema Terang / Gelap">
-                    <span id="themeIcon">☀️</span>
+            <div class="nav-center">
+                <div class="explored-pill" title="Jumlah project yang sudah kamu coba">
+                    <span class="explored-dot"></span>
+                    <span>Dicoba <strong id="exploredCount">0</strong>/<span id="exploredTotal">11</span></span>
+                    <div class="explored-bar">
+                        <div class="explored-fill" id="exploredFill"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="nav-actions">
+                <button type="button" id="surpriseBtn" class="btn-surprise" title="Pilih project secara acak">
+                    <span class="dice-icon">🎲</span>
+                    <span class="hide-sm">Acak Project</span>
+                </button>
+                <button type="button" id="themeToggle" class="theme-btn" aria-label="Ganti Tema" title="Ganti Mode Terang / Gelap">
+                    <span id="themeIcon">🌙</span>
                 </button>
             </div>
-        </div>
+        </nav>
     </header>
 
     <main class="container">
-        <!-- Hero Section -->
+        <!-- Editorial Hero + Interactive Student ID Pass -->
         <section class="hero">
-            <div class="hero-content">
-                <div class="kicker" id="courseBadge">UAS &bull; Praktikum Jaringan Cerdas Multimedia</div>
-                <h1>Kumpulan Project <span class="gradient-text">Tugas Praktikum</span></h1>
-                <p class="hero-desc">
-                    Arsip lengkap seluruh project praktikum selama satu semester — mulai dari manajemen aset multimedia,
-                    pemindai jaringan berbasis AI, sintesis suara TTS, pengenalan objek TensorFlow.js, hingga game interaktif.
+            <div class="hero-left">
+                <div class="edition-tag">
+                    <span class="pulse-dot"></span>
+                    <span id="courseBadge">UAS 2026 &bull; Praktikum Jaringan Cerdas Multimedia</span>
+                </div>
+
+                <h1>
+                    Koleksi <em class="serif-italic">Karya &amp; Eksperimen</em> Web Interaktif.
+                </h1>
+
+                <p class="hero-lead">
+                    Sebelas tugas praktikum yang dirangkum dalam satu ruang interaktif &mdash; mulai dari
+                    pengolahan multimedia, pemindai jaringan AI, sintesis suara, hingga mini-game arcade
+                    yang dapat langsung dicoba tanpa keluar halaman.
                 </p>
 
-                <div class="hero-stats">
-                    <div class="stat-item">
-                        <strong id="statTotal">11</strong>
-                        <span>Total Project</span>
-                    </div>
-                    <div class="stat-divider"></div>
-                    <div class="stat-item">
-                        <strong>3</strong>
-                        <span>Kategori Utama</span>
-                    </div>
-                    <div class="stat-divider"></div>
-                    <div class="stat-item">
-                        <strong>Live</strong>
-                        <span>Dapat Dicoba Langsung</span>
-                    </div>
+                <div class="hero-cta-row">
+                    <a href="#katalog" class="btn-hero-primary">
+                        Jelajahi 11 Project
+                        <span class="arrow-circle">&darr;</span>
+                    </a>
+                    <button type="button" id="heroRandomBtn" class="btn-hero-ghost">
+                        ✨ Coba 1 Project Acak
+                    </button>
                 </div>
             </div>
 
-            <!-- Student Identity Card -->
-            <aside class="profile-card" aria-label="Identitas Mahasiswa">
-                <div class="profile-header">
-                    <div class="avatar" id="studentInitials">MH</div>
-                    <div>
-                        <span class="profile-label">Identitas Pengumpul</span>
-                        <h2 id="studentName">Nama Mahasiswa</h2>
-                    </div>
+            <!-- Interactive Tilt Student ID Pass -->
+            <div class="hero-right">
+                <div class="id-pass-scene">
+                    <aside class="id-pass" id="idPassCard" aria-label="Kartu Identitas Mahasiswa">
+                        <div class="id-pass-sheen" aria-hidden="true"></div>
+                        <div class="id-lanyard-slot" aria-hidden="true"></div>
+
+                        <div class="id-pass-top">
+                            <span class="id-chip">STUDENT PASS</span>
+                            <span class="id-semester" id="studentSemester">UAS 2026</span>
+                        </div>
+
+                        <div class="id-identity">
+                            <div class="id-avatar" id="studentInitials">Esaa</div>
+                            <div>
+                                <h2 id="studentName">Mahesa Waskita</h2>
+                                <p class="id-course" id="studentCourse">Jaringan Cerdas Multimedia</p>
+                            </div>
+                        </div>
+
+                        <div class="id-grid">
+                            <div class="id-field">
+                                <span>NIM</span>
+                                <strong id="studentNim">2390343067</strong>
+                            </div>
+                            <div class="id-field">
+                                <span>KELAS</span>
+                                <strong id="studentClass">RJ23D</strong>
+                            </div>
+                            <div class="id-field">
+                                <span>TOTAL KARYA</span>
+                                <strong><span id="statTotal">11</span> Project</strong>
+                            </div>
+                            <div class="id-field">
+                                <span>STATUS</span>
+                                <strong class="status-live">Vercel Live</strong>
+                            </div>
+                        </div>
+
+                        <div class="id-pass-footer">
+                            <span class="barcode" aria-hidden="true">||| || |||| | ||| || ||||</span>
+                            <span class="id-hint">Arahkan kursor ✦</span>
+                        </div>
+                    </aside>
                 </div>
-                <dl class="profile-meta">
-                    <div>
-                        <dt>NIM</dt>
-                        <dd id="studentNim">-</dd>
-                    </div>
-                    <div>
-                        <dt>Kelas</dt>
-                        <dd id="studentClass">-</dd>
-                    </div>
-                    <div>
-                        <dt>Mata Kuliah</dt>
-                        <dd id="studentCourse">Jaringan Cerdas Multimedia</dd>
-                    </div>
-                    <div>
-                        <dt>Semester</dt>
-                        <dd id="studentSemester">UAS 2026</dd>
-                    </div>
-                </dl>
-            </aside>
+            </div>
         </section>
 
-        <!-- Controls: Filter & Search -->
-        <section class="controls" aria-label="Filter dan Pencarian Project">
-            <div class="filter-pills" id="filterPills">
-                <button type="button" class="pill active" data-category="all">Semua</button>
-                <button type="button" class="pill" data-category="ai">AI &amp; Jaringan</button>
-                <button type="button" class="pill" data-category="multimedia">Multimedia</button>
-                <button type="button" class="pill" data-category="game">Game &amp; Interaktif</button>
+        <!-- Interactive Filter & Command Search Bar -->
+        <section class="toolbar" id="katalog" aria-label="Filter dan Pencarian Project">
+            <div class="filter-tabs" id="filterPills" role="tablist">
+                <button type="button" class="tab active" data-category="all">
+                    Semua <span class="tab-count" data-count="all">11</span>
+                </button>
+                <button type="button" class="tab" data-category="ai">
+                    <span class="dot dot-ai"></span> AI &amp; Jaringan <span class="tab-count" data-count="ai">3</span>
+                </button>
+                <button type="button" class="tab" data-category="multimedia">
+                    <span class="dot dot-multimedia"></span> Multimedia <span class="tab-count" data-count="multimedia">3</span>
+                </button>
+                <button type="button" class="tab" data-category="game">
+                    <span class="dot dot-game"></span> Game &amp; Arcade <span class="tab-count" data-count="game">5</span>
+                </button>
             </div>
 
-            <div class="search-box">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <div class="search-wrap">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <circle cx="11" cy="11" r="8"></circle>
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                 </svg>
-                <input type="search" id="searchInput" placeholder="Cari project, teknologi, atau nomor..." autocomplete="off">
+                <input type="search" id="searchInput" placeholder="Cari project atau teknologi..." autocomplete="off">
+                <kbd class="kbd-hint" title="Tekan / untuk mencari">/</kbd>
             </div>
         </section>
 
@@ -117,17 +154,57 @@
 
         <!-- Empty Search State -->
         <section class="empty-state" id="emptyState" hidden>
-            <div class="empty-icon">🔍</div>
-            <h3>Project tidak ditemukan</h3>
-            <p>Coba gunakan kata kunci lain atau pilih kategori "Semua".</p>
-            <button type="button" class="btn-secondary" id="resetFilterBtn">Reset Filter</button>
+            <div class="empty-badge">✦</div>
+            <h3>Tidak ada project yang cocok</h3>
+            <p>Coba kata kunci lain atau tampilkan semua kategori project.</p>
+            <button type="button" class="btn-reset" id="resetFilterBtn">Tampilkan Semua</button>
         </section>
     </main>
 
+    <!-- Interactive Quick Preview Drawer / Modal -->
+    <div class="preview-overlay" id="previewOverlay" aria-hidden="true">
+        <div class="preview-window" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
+            <div class="preview-chrome">
+                <div class="chrome-dots" aria-hidden="true">
+                    <span class="cd-red"></span>
+                    <span class="cd-amber"></span>
+                    <span class="cd-green"></span>
+                </div>
+
+                <div class="chrome-title-wrap">
+                    <span class="chrome-num" id="previewNum">01</span>
+                    <h3 id="previewTitle">Pratinjau Project</h3>
+                </div>
+
+                <div class="chrome-actions">
+                    <button type="button" id="previewReload" class="chrome-btn" title="Muat ulang pratinjau">↻</button>
+                    <a href="#" id="previewOpenFull" target="_blank" rel="noopener" class="chrome-btn chrome-btn-primary">
+                        Buka Tab Baru ↗
+                    </a>
+                    <button type="button" id="previewClose" class="chrome-btn chrome-close" aria-label="Tutup pratinjau">&times;</button>
+                </div>
+            </div>
+
+            <div class="preview-body">
+                <div class="preview-loader" id="previewLoader">
+                    <div class="spinner"></div>
+                    <span>Memuat project...</span>
+                </div>
+                <iframe id="previewFrame" title="Pratinjau Interaktif Project"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <!-- Subtle Toast Notification -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
     <footer class="footer">
         <div class="container footer-inner">
-            <p>&copy; <span id="footerYear">2026</span> <span id="footerOwner">Portal Pengumpulan Tugas</span> &mdash; Praktikum Jaringan Cerdas Multimedia.</p>
-            <p class="footer-note">Dioptimalkan untuk deployment di Vercel.</p>
+            <div class="footer-left">
+                <span class="brand-mark">✦</span>
+                <p>&copy; <span id="footerYear">2026</span> <strong id="footerOwner">Mahesa Waskita</strong> &mdash; Praktikum Jaringan Cerdas Multimedia.</p>
+            </div>
+            <p class="footer-right">Dirancang interaktif &amp; siap tayang di Vercel.</p>
         </div>
     </footer>
 
