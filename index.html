@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Pengumpulan Tugas — Praktikum Jaringan Cerdas Multimedia</title>
+    <meta name="description" content="Website pengumpulan tugas UAS Praktikum Jaringan Cerdas Multimedia berisi 11 project interaktif berbasis AI, Jaringan, Multimedia, dan Game.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/portal.css">
+</head>
+<body>
+    <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+    <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+    <header class="topbar">
+        <div class="container topbar-inner">
+            <a href="./" class="brand">
+                <span class="brand-dot"></span>
+                <span>Portal<strong>UAS</strong></span>
+            </a>
+
+            <div class="topbar-actions">
+                <span class="vercel-pill">
+                    <svg width="12" height="12" viewBox="0 0 76 65" fill="currentColor" aria-hidden="true">
+                        <path d="M37.5274 0L75.0548 65H0L37.5274 0Z"/>
+                    </svg>
+                    Vercel Ready
+                </span>
+                <button type="button" id="themeToggle" class="icon-btn" aria-label="Ganti Tema" title="Ganti Tema Terang / Gelap">
+                    <span id="themeIcon">☀️</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Hero Section -->
+        <section class="hero">
+            <div class="hero-content">
+                <div class="kicker" id="courseBadge">UAS &bull; Praktikum Jaringan Cerdas Multimedia</div>
+                <h1>Kumpulan Project <span class="gradient-text">Tugas Praktikum</span></h1>
+                <p class="hero-desc">
+                    Arsip lengkap seluruh project praktikum selama satu semester — mulai dari manajemen aset multimedia,
+                    pemindai jaringan berbasis AI, sintesis suara TTS, pengenalan objek TensorFlow.js, hingga game interaktif.
+                </p>
+
+                <div class="hero-stats">
+                    <div class="stat-item">
+                        <strong id="statTotal">11</strong>
+                        <span>Total Project</span>
+                    </div>
+                    <div class="stat-divider"></div>
+                    <div class="stat-item">
+                        <strong>3</strong>
+                        <span>Kategori Utama</span>
+                    </div>
+                    <div class="stat-divider"></div>
+                    <div class="stat-item">
+                        <strong>Live</strong>
+                        <span>Dapat Dicoba Langsung</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Student Identity Card -->
+            <aside class="profile-card" aria-label="Identitas Mahasiswa">
+                <div class="profile-header">
+                    <div class="avatar" id="studentInitials">MH</div>
+                    <div>
+                        <span class="profile-label">Identitas Pengumpul</span>
+                        <h2 id="studentName">Nama Mahasiswa</h2>
+                    </div>
+                </div>
+                <dl class="profile-meta">
+                    <div>
+                        <dt>NIM</dt>
+                        <dd id="studentNim">-</dd>
+                    </div>
+                    <div>
+                        <dt>Kelas</dt>
+                        <dd id="studentClass">-</dd>
+                    </div>
+                    <div>
+                        <dt>Mata Kuliah</dt>
+                        <dd id="studentCourse">Jaringan Cerdas Multimedia</dd>
+                    </div>
+                    <div>
+                        <dt>Semester</dt>
+                        <dd id="studentSemester">UAS 2026</dd>
+                    </div>
+                </dl>
+            </aside>
+        </section>
+
+        <!-- Controls: Filter & Search -->
+        <section class="controls" aria-label="Filter dan Pencarian Project">
+            <div class="filter-pills" id="filterPills">
+                <button type="button" class="pill active" data-category="all">Semua</button>
+                <button type="button" class="pill" data-category="ai">AI &amp; Jaringan</button>
+                <button type="button" class="pill" data-category="multimedia">Multimedia</button>
+                <button type="button" class="pill" data-category="game">Game &amp; Interaktif</button>
+            </div>
+
+            <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="search" id="searchInput" placeholder="Cari project, teknologi, atau nomor..." autocomplete="off">
+            </div>
+        </section>
+
+        <!-- Project Cards Grid -->
+        <section class="projects-grid" id="projectsGrid" aria-live="polite"></section>
+
+        <!-- Empty Search State -->
+        <section class="empty-state" id="emptyState" hidden>
+            <div class="empty-icon">🔍</div>
+            <h3>Project tidak ditemukan</h3>
+            <p>Coba gunakan kata kunci lain atau pilih kategori "Semua".</p>
+            <button type="button" class="btn-secondary" id="resetFilterBtn">Reset Filter</button>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-inner">
+            <p>&copy; <span id="footerYear">2026</span> <span id="footerOwner">Portal Pengumpulan Tugas</span> &mdash; Praktikum Jaringan Cerdas Multimedia.</p>
+            <p class="footer-note">Dioptimalkan untuk deployment di Vercel.</p>
+        </div>
+    </footer>
+
+    <script src="assets/portal.js"></script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TTS Generator &amp; Flashcard Suara</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@1/css/pico.min.css">
+    <style>
+        body { padding: 20px; max-width: 800px; margin: auto; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .audio-card { background: #18222f; padding: 20px; border-radius: 10px; margin-top: 20px; text-align: center; color: #f1f5f9; }
+        .flashcard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+        @media (max-width: 600px) { .flashcard-grid { grid-template-columns: 1fr; } }
+        .flashcard-btn { background-color: #2b3a4e; border: 1px solid #4a5d78; text-align: left; font-size: 0.9em; margin: 0; }
+        .flashcard-btn:hover { background-color: #3b4d67; }
+    </style>
+</head>
+<body>
+
+<main class="container">
+    <div class="top-bar">
+        <a href="../">&larr; Kembali ke Portal Tugas</a>
+        <small>Vercel Serverless TTS + Web Speech Fallback</small>
+    </div>
+
+    <h2>🔊 Flashcard &amp; Generator Suara AI (TTS)</h2>
+    <p>Aplikasi web multimedia untuk mengubah teks menjadi narasi suara otomatis.</p>
+
+    <h3>1. Pilih Preset Flashcard</h3>
+    <div class="flashcard-grid" id="flashcardGrid"></div>
+
+    <hr>
+
+    <h3>2. Atau Masukkan Teks Bebas</h3>
+    <form id="ttsForm">
+        <label for="custom_text">Teks yang ingin diubah menjadi suara:</label>
+        <textarea name="custom_text" id="custom_text" rows="3" placeholder="Ketik kalimat di sini..."></textarea>
+        <button type="submit" id="submitBtn">Generasi Suara 📣</button>
+    </form>
+
+    <div id="audioCard" class="audio-card" style="display: none;">
+        <p><strong id="statusMsg"></strong></p>
+        <p><i id="spokenText"></i></p>
+        <audio id="audioPlayer" controls style="width: 100%; margin-top: 10px; display: none;"></audio>
+    </div>
+</main>
+
+<script>
+const FLASHCARDS = [
+    'Selamat datang di praktikum Jaringan Cerdas Multimedia.',
+    'Kecerdasan buatan mampu mengubah teks menjadi suara secara otomatis.',
+    'Server mengolah data biner audio dan mengirimkannya ke antarmuka web.',
+    'Multimedia interaktif meningkatkan efektivitas proses pembelajaran.'
+];
+
+const flashcardGrid = document.getElementById('flashcardGrid');
+const textInput = document.getElementById('custom_text');
+const submitBtn = document.getElementById('submitBtn');
+const audioCard = document.getElementById('audioCard');
+const statusMsg = document.getElementById('statusMsg');
+const spokenText = document.getElementById('spokenText');
+const audioPlayer = document.getElementById('audioPlayer');
+
+FLASHCARDS.forEach((text, index) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'flashcard-btn';
+    btn.innerHTML = `<strong>Kartu #${index + 1}:</strong><br>"${text}"`;
+    btn.addEventListener('click', () => {
+        textInput.value = text;
+        synthesizeSpeech(text);
+    });
+    flashcardGrid.appendChild(btn);
+});
+
+function speakWithBrowser(text) {
+    if (!('speechSynthesis' in window)) return false;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'id-ID';
+    utter.rate = 1;
+    window.speechSynthesis.speak(utter);
+    return true;
+}
+
+async function synthesizeSpeech(text) {
+    const clean = text.trim();
+    if (!clean) {
+        audioCard.style.display = 'block';
+        statusMsg.textContent = 'Silakan masukkan teks atau pilih salah satu Flashcard terlebih dahulu.';
+        spokenText.textContent = '';
+        audioPlayer.style.display = 'none';
+        return;
+    }
+
+    submitBtn.setAttribute('aria-busy', 'true');
+    submitBtn.disabled = true;
+    audioCard.style.display = 'block';
+    statusMsg.textContent = 'Sedang mensintesis suara...';
+    spokenText.textContent = `"${clean}"`;
+    audioPlayer.style.display = 'none';
+
+    try {
+        const res = await fetch('/api/tts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: clean, lang: 'id' })
+        });
+        const data = await res.json();
+
+        if (res.ok && data.audio_base64) {
+            statusMsg.textContent = data.message || 'Audio berhasil disintesis oleh AI!';
+            audioPlayer.src = data.audio_base64;
+            audioPlayer.style.display = 'block';
+            audioPlayer.play().catch(() => {});
+        } else {
+            throw new Error(data.error || 'Fallback ke Web Speech API');
+        }
+    } catch {
+        const ok = speakWithBrowser(clean);
+        if (ok) {
+            statusMsg.textContent = 'Audio diputar menggunakan Web Speech API browser (Bahasa Indonesia).';
+        } else {
+            statusMsg.textContent = 'Gagal memutar audio di browser ini.';
+        }
+    } finally {
+        submitBtn.removeAttribute('aria-busy');
+        submitBtn.disabled = false;
+    }
+}
+
+document.getElementById('ttsForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    synthesizeSpeech(textInput.value);
+});
+</script>
+
+</body>
+</html>

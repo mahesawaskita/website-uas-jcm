@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "rewrites": [
+    { "source": "/project_9", "destination": "/project_9/tts.html" },
+    { "source": "/project_9/", "destination": "/project_9/tts.html" },
+    { "source": "/project_10", "destination": "/project_10/PRISMSTACK_Crystal_Arcade.html" },
+    { "source": "/project_10/", "destination": "/project_10/PRISMSTACK_Crystal_Arcade.html" }
+  ]
+}

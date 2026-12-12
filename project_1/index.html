@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manajemen Aset Multimedia</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 30px; background: #f4f4f9; color: #222; }
+        .top-bar { max-width: 840px; margin: 0 auto 14px; display: flex; justify-content: space-between; align-items: center; }
+        .back-link { text-decoration: none; color: #007BFF; font-weight: bold; font-size: 14px; }
+        .back-link:hover { text-decoration: underline; }
+        .badge-mode { font-size: 12px; background: #e0edff; color: #0056b3; padding: 4px 10px; border-radius: 999px; font-weight: bold; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input[type="text"], input[type="file"] { width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+        button { background: #007BFF; color: white; border: none; padding: 10px 15px; cursor: pointer; border-radius: 4px; font-weight: bold; }
+        button:hover { background: #0056b3; }
+        button.btn-danger { background: #dc3545; padding: 6px 10px; font-size: 12px; }
+        button.btn-danger:hover { background: #b02a37; }
+        a.btn-dl { display: inline-block; background: #28a745; color: white; text-decoration: none; padding: 6px 10px; border-radius: 4px; font-size: 12px; margin-right: 4px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; vertical-align: middle; }
+        th { background: #007BFF; color: white; }
+        img.preview { width: 60px; height: 60px; object-fit: cover; border-radius: 4px; cursor: pointer; }
+        .msg-ok { color: #155724; background: #d4edda; border: 1px solid #c3e6cb; padding: 10px; border-radius: 4px; margin-bottom: 15px; }
+        .msg-err { color: #721c24; background: #f8d7da; border: 1px solid #f5c6cb; padding: 10px; border-radius: 4px; margin-bottom: 15px; }
+        @media (max-width: 640px) { body { margin: 12px; } table { font-size: 13px; } }
+    </style>
+</head>
+<body>
+
+<div class="top-bar">
+    <a href="../" class="back-link">&larr; Kembali ke Portal Tugas</a>
+    <span class="badge-mode">Vercel Mode (IndexedDB)</span>
+</div>
+
+<div class="container">
+    <h2>Upload Aset Game &amp; Web Multimedia</h2>
+    <div id="messageBox"></div>
+
+    <form id="uploadForm">
+        <div class="form-group">
+            <label for="titleInput">Judul / Nama Aset:</label>
+            <input type="text" id="titleInput" required placeholder="Contoh: Background Musik / Karakter Sprite">
+        </div>
+        <div class="form-group">
+            <label for="fileInput">Pilih File (Gambar/Audio, Maks. 5MB):</label>
+            <input type="file" id="fileInput" accept=".jpg,.jpeg,.png,.gif,.webp,.mp3,.wav,.ogg" required>
+        </div>
+        <button type="submit">Upload Aset</button>
+    </form>
+
+    <hr style="margin: 30px 0;">
+
+    <h3>Daftar Aset Tersimpan</h3>
+    <div style="overflow-x: auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>No</th>
+                    <th>Preview / Media</th>
+                    <th>Judul</th>
+                    <th>Tipe</th>
+                    <th>Ukuran</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="assetTableBody">
+                <tr><td colspan="6" style="text-align: center;">Memuat aset...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+const DB_NAME = 'project1_multimedia_assets';
+const STORE_NAME = 'assets';
+const ALLOWED_IMAGE = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+const ALLOWED_AUDIO = ['mp3', 'wav', 'ogg'];
+
+const SEED_ASSETS = [
+    {
+        id: 'seed_1',
+        title: 'Contoh Aset Gambar 1',
+        file_name: 'media_6aaa06a9c03f28.06081310.jpeg',
+        file_type: 'jpeg',
+        file_size: 62475,
+        url: 'uploads/media_6aaa06a9c03f28.06081310.jpeg',
+        upload_date: Date.now() - 2000
+    },
+    {
+        id: 'seed_2',
+        title: 'Contoh Aset Gambar 2',
+        file_name: 'media_6aaa08658bac23.36349735.jpeg',
+        file_type: 'jpeg',
+        file_size: 62475,
+        url: 'uploads/media_6aaa08658bac23.36349735.jpeg',
+        upload_date: Date.now() - 1000
+    }
+];
+
+function openDB() {
+    return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+            }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+
+async function getAllAssets() {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+    });
+}
+
+async function saveAsset(asset) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(asset);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+    });
+}
+
+async function deleteAsset(id) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+    });
+}
+
+async function ensureSeeded() {
+    if (localStorage.getItem('project1_seeded') === '1') return;
+    const existing = await getAllAssets();
+    if (existing.length === 0) {
+        for (const item of SEED_ASSETS) {
+            await saveAsset(item);
+        }
+    }
+    localStorage.setItem('project1_seeded', '1');
+}
+
+function showMessage(text, isError = false) {
+    const box = document.getElementById('messageBox');
+    box.innerHTML = `<div class="${isError ? 'msg-err' : 'msg-ok'}">${text}</div>`;
+}
+
+function formatSize(bytes) {
+    if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    return (bytes / 1024).toFixed(1) + ' KB';
+}
+
+function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+
+async function renderTable() {
+    const tbody = document.getElementById('assetTableBody');
+    const assets = (await getAllAssets()).sort((a, b) => b.upload_date - a.upload_date);
+
+    if (assets.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Belum ada aset yang diunggah.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = assets.map((asset, idx) => {
+        const ext = (asset.file_type || '').toLowerCase();
+        const src = asset.dataUrl || asset.url;
+        let previewHtml = '';
+        if (ALLOWED_IMAGE.includes(ext)) {
+            previewHtml = `<a href="${src}" target="_blank"><img class="preview" src="${src}" alt="${escapeHtml(asset.title)}"></a>`;
+        } else if (ALLOWED_AUDIO.includes(ext)) {
+            previewHtml = `<audio controls style="width:180px;"><source src="${src}"></audio>`;
+        } else {
+            previewHtml = `<span>.${escapeHtml(ext)}</span>`;
+        }
+
+        return `
+            <tr>
+                <td>${idx + 1}</td>
+                <td>${previewHtml}</td>
+                <td>${escapeHtml(asset.title)}</td>
+                <td>${escapeHtml(ext.toUpperCase())}</td>
+                <td>${formatSize(asset.file_size)}</td>
+                <td>
+                    <a class="btn-dl" href="${src}" download="${escapeHtml(asset.file_name)}">Unduh</a>
+                    <button class="btn-danger" data-delete="${escapeHtml(asset.id)}">Hapus</button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+
+    tbody.querySelectorAll('[data-delete]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            await deleteAsset(btn.dataset.delete);
+            showMessage('Aset berhasil dihapus.');
+            renderTable();
+        });
+    });
+}
+
+document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const title = document.getElementById('titleInput').value.trim();
+    const fileInput = document.getElementById('fileInput');
+    const file = fileInput.files[0];
+
+    if (!file) {
+        showMessage('Silakan pilih file terlebih dahulu.', true);
+        return;
+    }
+
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (!ALLOWED_IMAGE.includes(ext) && !ALLOWED_AUDIO.includes(ext)) {
+        showMessage('Format file tidak didukung! Gunakan Gambar (JPG/PNG/GIF/WEBP) atau Audio (MP3/WAV/OGG).', true);
+        return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+        showMessage('Ukuran file terlalu besar! Maksimal 5MB.', true);
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = async () => {
+        const asset = {
+            id: 'media_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+            title,
+            file_name: file.name,
+            file_type: ext,
+            file_size: file.size,
+            dataUrl: reader.result,
+            upload_date: Date.now()
+        };
+        await saveAsset(asset);
+        showMessage('Aset multimedia berhasil diunggah!');
+        e.target.reset();
+        renderTable();
+    };
+    reader.readAsDataURL(file);
+});
+
+(async () => {
+    await ensureSeeded();
+    await renderTable();
+})();
+</script>
+</body>
+</html>

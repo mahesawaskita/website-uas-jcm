@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game AI Vision Multi-Target - TF.js</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@1/css/pico.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet"></script>
+    <style>
+        body { padding: 20px; max-width: 650px; margin: auto; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .target-box {
+            background: #1a2332;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 20px;
+            border-top: 4px solid #3b82f6;
+            color: white;
+        }
+        #preview { max-width: 100%; max-height: 300px; display: none; margin: 15px auto; border-radius: 8px; }
+        .result-card { padding: 15px; border-radius: 8px; margin-top: 15px; overflow-wrap: anywhere; display: none; }
+        .success { background: #14532d; color: #f0fdf4; }
+        .danger { background: #7f1d1d; color: #fef2f2; }
+        .warning { background: #713f12; color: #fefce8; }
+        #loading_status { display: none; font-weight: bold; }
+        .btn-reset { width: auto; display: inline-block; margin-top: 10px; }
+        .small-note { font-size: 0.85em; }
+    </style>
+</head>
+<body>
+
+<main class="container">
+    <div class="top-bar">
+        <a href="../">&larr; Kembali ke Portal Tugas</a>
+        <small>Skor: <strong id="score_val">0</strong></small>
+    </div>
+
+    <h2>🎮 Game Vision AI Multi-Target</h2>
+    <p><small>Praktikum Minggu ke-5: Client-Side AI (TensorFlow.js MobileNet)</small></p>
+
+    <div class="target-box">
+        <h3>🎯 Misi Saat Ini</h3>
+        <p id="target_label" style="font-size: 1.5em; font-weight: bold; color: #60a5fa;"></p>
+        <p><small>Keyword AI: <code id="target_key"></code></small></p>
+        <button type="button" id="reset_btn" class="btn-reset">🔀 Ganti Misi Acak</button>
+    </div>
+
+    <p id="model_status">⏳ Memuat model AI...</p>
+
+    <form id="game_form">
+        <label for="image_input">Unggah Foto Objek Target:</label>
+        <input type="file" id="image_input" accept="image/*" required>
+        <img id="preview" alt="Pratinjau gambar">
+        <p id="loading_status">⏳ AI sedang membaca gambar...</p>
+        <p id="client_error" class="small-note" role="alert"></p>
+
+        <h4>Hasil Prediksi AI</h4>
+        <p id="top_result">Belum ada gambar yang dianalisis.</p>
+        <ul id="prediction_list"></ul>
+
+        <button type="submit" id="submit_btn" disabled>Periksa dengan AI 🤖</button>
+    </form>
+
+    <div id="result_card" class="result-card" role="status">
+        <h4>Hasil Evaluasi</h4>
+        <p id="eval_message"></p>
+        <p id="eval_pred"></p>
+        <p id="eval_conf"></p>
+    </div>
+
+    <p class="small-note">
+        MobileNet merupakan model klasifikasi umum. Hasil prediksi tidak selalu benar.
+    </p>
+</main>
+
+<script>
+const DAFTAR_TARGET = {
+    'cat': { label: 'Kucing', aliases: ['cat', 'tabby', 'tiger cat', 'persian cat', 'siamese cat', 'egyptian cat'] },
+    'dog': { label: 'Anjing', aliases: ['dog', 'puppy', 'golden retriever', 'german shepherd', 'labrador retriever'] },
+    'banana': { label: 'Pisang', aliases: ['banana'] },
+    'sports car': { label: 'Mobil Balap / Mobil', aliases: ['sports car', 'racer', 'convertible'] },
+    'coffee mug': { label: 'Cangkir Kopi', aliases: ['coffee mug', 'cup', 'espresso'] },
+    'laptop': { label: 'Laptop / Komputer', aliases: ['laptop', 'notebook', 'notebook computer'] },
+    'acoustic guitar': { label: 'Gitar', aliases: ['acoustic guitar', 'electric guitar', 'guitar'] },
+    'cellular telephone': {
+        label: 'Handphone / HP',
+        aliases: ['cellular telephone', 'cellular phone', 'mobile phone', 'mobile telephone', 'smartphone', 'smart phone', 'iphone']
+    },
+    'water bottle': { label: 'Botol Minum', aliases: ['water bottle', 'bottle', 'pop bottle'] }
+};
+
+function normalizeLabel(label) {
+    return String(label || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+let currentTargetKey = '';
+let score = 0;
+let model = null;
+let analyzing = false;
+let imageURL = null;
+let lastPredictions = [];
+
+const input = document.getElementById('image_input');
+const preview = document.getElementById('preview');
+const submitBtn = document.getElementById('submit_btn');
+const loading = document.getElementById('loading_status');
+const modelStatus = document.getElementById('model_status');
+const topResult = document.getElementById('top_result');
+const predictionList = document.getElementById('prediction_list');
+const clientError = document.getElementById('client_error');
+const resultCard = document.getElementById('result_card');
+const evalMessage = document.getElementById('eval_message');
+const evalPred = document.getElementById('eval_pred');
+const evalConf = document.getElementById('eval_conf');
+
+function pickRandomTarget(excludeKey = '') {
+    const keys = Object.keys(DAFTAR_TARGET).filter((k) => k !== excludeKey);
+    currentTargetKey = keys[Math.floor(Math.random() * keys.length)];
+    document.getElementById('target_label').textContent = DAFTAR_TARGET[currentTargetKey].label.toUpperCase();
+    document.getElementById('target_key').textContent = currentTargetKey;
+}
+
+document.getElementById('reset_btn').addEventListener('click', () => {
+    pickRandomTarget(currentTargetKey);
+    resultCard.style.display = 'none';
+});
+
+async function loadModel() {
+    submitBtn.disabled = true;
+    try {
+        modelStatus.textContent = '⏳ Memuat MobileNet...';
+        model = await mobilenet.load();
+        modelStatus.textContent = '✅ Model AI siap digunakan.';
+        if (preview.complete && preview.naturalWidth) {
+            await analyzeImage();
+        }
+    } catch (error) {
+        console.error(error);
+        modelStatus.textContent = '❌ Model gagal dimuat.';
+        clientError.textContent = 'Periksa koneksi internet, lalu muat ulang halaman.';
+    }
+}
+
+input.addEventListener('change', function () {
+    const file = this.files[0];
+    lastPredictions = [];
+    submitBtn.disabled = true;
+    topResult.textContent = 'Belum ada hasil prediksi.';
+    predictionList.replaceChildren();
+    clientError.textContent = '';
+    resultCard.style.display = 'none';
+
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+        clientError.textContent = 'File yang dipilih bukan gambar.';
+        input.value = '';
+        return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+        clientError.textContent = 'Ukuran gambar maksimal 10 MB.';
+        input.value = '';
+        return;
+    }
+
+    if (imageURL) URL.revokeObjectURL(imageURL);
+    imageURL = URL.createObjectURL(file);
+
+    preview.onload = async function () {
+        if (model) await analyzeImage();
+    };
+    preview.onerror = function () {
+        clientError.textContent = 'Gambar gagal dibuka.';
+        loading.style.display = 'none';
+    };
+
+    preview.src = imageURL;
+    preview.style.display = 'block';
+
+    if (!model) {
+        modelStatus.textContent = '⏳ Gambar dipilih. Menunggu model AI...';
+    }
+});
+
+async function analyzeImage() {
+    if (!model || !preview.complete || !preview.naturalWidth || analyzing) return;
+
+    analyzing = true;
+    submitBtn.disabled = true;
+    loading.style.display = 'block';
+    lastPredictions = [];
+
+    try {
+        const results = await model.classify(preview, 5);
+        const predictions = results.filter((item) => item && typeof item.className === 'string' && Number.isFinite(item.probability));
+
+        if (!predictions.length) throw new Error('Prediksi kosong.');
+        lastPredictions = predictions;
+
+        const best = predictions[0];
+        topResult.textContent = `${best.className} — ${(best.probability * 100).toFixed(2)}%`;
+
+        predictionList.replaceChildren();
+        predictions.forEach((item) => {
+            const li = document.createElement('li');
+            li.textContent = `${item.className} — ${(item.probability * 100).toFixed(2)}%`;
+            predictionList.appendChild(li);
+        });
+
+        submitBtn.disabled = false;
+    } catch (error) {
+        console.error(error);
+        clientError.textContent = 'Analisis gagal. Silakan coba gambar lain.';
+        topResult.textContent = 'Tidak ada hasil prediksi.';
+    } finally {
+        loading.style.display = 'none';
+        analyzing = false;
+    }
+}
+
+document.getElementById('game_form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (analyzing || !model || !lastPredictions.length) {
+        clientError.textContent = 'Tunggu hingga analisis gambar selesai.';
+        return;
+    }
+
+    const valid = lastPredictions
+        .map((p) => ({ label: normalizeLabel(p.className), raw: p.className, confidence: p.probability * 100 }))
+        .sort((a, b) => b.confidence - a.confidence);
+
+    const aliases = DAFTAR_TARGET[currentTargetKey].aliases.map(normalizeLabel);
+    const matched = valid.find((p) => p.confidence >= 20 && aliases.some((alias) => p.label.includes(alias)));
+    const best = valid[0];
+
+    let status = 'danger';
+    let message = 'Objek belum cocok dengan target. Silakan coba lagi.';
+    let detected = best.label;
+    let confidence = best.confidence;
+
+    if (matched) {
+        status = 'success';
+        message = 'BERHASIL! AI menemukan objek yang cocok dengan target. Misi baru telah dipilih!';
+        detected = matched.label;
+        confidence = matched.confidence;
+        score++;
+        document.getElementById('score_val').textContent = score;
+        pickRandomTarget(currentTargetKey);
+    } else if (confidence < 20) {
+        status = 'warning';
+        message = 'Keyakinan AI terlalu rendah. Coba foto objek dengan lebih jelas.';
+    }
+
+    resultCard.className = `result-card ${status}`;
+    evalMessage.textContent = message;
+    evalPred.innerHTML = `Prediksi: <strong>${detected}</strong>`;
+    evalConf.innerHTML = `Keyakinan: <strong>${confidence.toFixed(2)}%</strong>`;
+    resultCard.style.display = 'block';
+});
+
+pickRandomTarget();
+loadModel();
+</script>
+</body>
+</html>

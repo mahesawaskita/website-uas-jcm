@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arsip — Koleksi Multimedia</title>
+    <link rel="stylesheet" href="assets/style.css">
+    <style>
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 15, 14, 0.65);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 900;
+            padding: 20px;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-card {
+            background: var(--surface, #fff);
+            color: var(--ink, #141413);
+            border: 1px solid var(--border, #e5e2dc);
+            border-radius: 12px;
+            width: 100%;
+            max-width: 520px;
+            padding: 26px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+        .modal-header h2 { margin: 0; font-size: 1.25rem; }
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: inherit;
+            line-height: 1;
+        }
+        .field-group { margin-bottom: 14px; }
+        .field-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+        .field-group input[type="text"],
+        .field-group textarea,
+        .field-group input[type="file"] {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border, #d8d5ce);
+            border-radius: 8px;
+            font: inherit;
+            background: #fff;
+            color: #141413;
+        }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+        .lightbox {
+            position: fixed;
+            inset: 0;
+            background: rgba(10, 10, 10, 0.9);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 24px;
+        }
+        .lightbox.open { display: flex; }
+        .lightbox img, .lightbox video { max-width: 90vw; max-height: 78vh; border-radius: 8px; }
+        .lightbox-caption { color: #fff; margin-top: 12px; text-align: center; font-size: 14px; }
+        .lightbox-close {
+            position: absolute;
+            top: 20px;
+            right: 26px;
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 2rem;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<header class="site-header">
+    <div class="header-inner">
+        <a href="index.html" class="site-brand">Arsip<em>.</em></a>
+
+        <nav class="site-nav">
+            <a href="../" class="nav-item">&larr; Portal Tugas</a>
+            <a href="index.html" class="nav-item active">Koleksi</a>
+            <button type="button" id="openUploadBtn" class="btn btn-dark btn-sm">Unggah Berkas</button>
+        </nav>
+    </div>
+</header>
+
+<main class="page-wrap">
+    <div id="noticeArea"></div>
+
+    <section class="editorial-hero">
+        <div>
+            <div class="editorial-kicker">Kurasi Multimedia &middot; Vercel Edition</div>
+            <h1>Koleksi Visual &amp; Berkas</h1>
+            <p>Ruang penyimpanan terkurasi untuk gambar, rekaman video, audio, dan dokumen penting dalam satu tempat yang rapi.</p>
+        </div>
+        <div class="editorial-meta">
+            <strong id="totalCountHero">0</strong>
+            <span>berkas tersimpan</span>
+        </div>
+    </section>
+
+    <section class="controls-bar">
+        <div class="tab-filters" id="tabFilters">
+            <button type="button" class="tab-btn active" data-filter="all">Semua <span id="cntAll">0</span></button>
+            <button type="button" class="tab-btn" data-filter="image">Foto <span id="cntImage">0</span></button>
+            <button type="button" class="tab-btn" data-filter="video">Video <span id="cntVideo">0</span></button>
+            <button type="button" class="tab-btn" data-filter="audio">Audio <span id="cntAudio">0</span></button>
+            <button type="button" class="tab-btn" data-filter="document">Dokumen <span id="cntDocument">0</span></button>
+        </div>
+
+        <div class="controls-right">
+            <div class="search-field">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="searchInput" placeholder="Cari judul atau berkas...">
+            </div>
+
+            <div class="view-toggle">
+                <button type="button" id="btnGallery" class="active">Galeri</button>
+                <span>/</span>
+                <button type="button" id="btnList">Daftar</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="empty-gallery" id="emptyState" style="display:none;">
+        <h2>Koleksi masih kosong</h2>
+        <p>Unggah foto, video, audio, atau dokumen pertamamu untuk mulai membangun arsip.</p>
+        <button type="button" class="btn btn-dark" onclick="openUploadModal()">Unggah Berkas Pertama</button>
+    </section>
+
+    <section class="gallery-grid" id="galleryGrid"></section>
+    <section class="index-list" id="indexList" style="display:none;"></section>
+
+    <section class="empty-gallery" id="noMatch" style="display:none;">
+        <h2>Tidak ditemukan</h2>
+        <p>Tidak ada berkas yang sesuai dengan kata kunci atau kategori yang dipilih.</p>
+    </section>
+</main>
+
+<!-- Upload / Edit Modal -->
+<div class="modal-backdrop" id="formModal">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h2 id="modalTitle">Unggah Berkas Baru</h2>
+            <button type="button" class="modal-close" onclick="closeModal()">&times;</button>
+        </div>
+        <form id="mediaForm">
+            <input type="hidden" id="editId">
+            <div class="field-group">
+                <label for="mediaTitle">Judul Karya</label>
+                <input type="text" id="mediaTitle" required placeholder="Masukkan judul berkas...">
+            </div>
+            <div class="field-group">
+                <label for="mediaDesc">Deskripsi (Opsional)</label>
+                <textarea id="mediaDesc" rows="3" placeholder="Catatan singkat tentang berkas ini..."></textarea>
+            </div>
+            <div class="field-group" id="fileFieldGroup">
+                <label for="mediaFile">Pilih Berkas (Foto / Video / Audio / PDF, Maks. 15MB)</label>
+                <input type="file" id="mediaFile" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt">
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn" onclick="closeModal()">Batal</button>
+                <button type="submit" class="btn btn-dark" id="saveBtn">Simpan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" onclick="if(event.target===this) closeLightbox()">
+    <button type="button" class="lightbox-close" onclick="closeLightbox()">&times;</button>
+    <div id="lightboxContent"></div>
+    <div class="lightbox-caption" id="lightboxCaption"></div>
+</div>
+
+<script>
+const DB_NAME = 'project11_arsip_multimedia';
+const STORE_NAME = 'multimedia';
+
+const SEED_ITEMS = [
+    {
+        id: 1,
+        title: 'Sabit Sawit — Sehat Bangsa',
+        description: 'Poster visual karya multimedia yang tersimpan di arsip praktikum.',
+        file_name: '1797071942_1bf71502_Sabit_Sawit__Sehat_Bangsa.png',
+        file_url: 'uploads/1797071942_1bf71502_Sabit_Sawit__Sehat_Bangsa.png',
+        extension: 'png',
+        size_bytes: 2396971,
+        created_at: Date.now()
+    }
+];
+
+let allItems = [];
+let currentFilter = 'all';
+let currentView = 'gallery';
+
+function openDB() {
+    return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+            }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+
+async function dbGetAll() {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+    });
+}
+
+async function dbPut(item) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(item);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+    });
+}
+
+async function dbDelete(id) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+    });
+}
+
+async function ensureSeeded() {
+    if (localStorage.getItem('project11_seeded') === '1') return;
+    const existing = await dbGetAll();
+    if (existing.length === 0) {
+        for (const item of SEED_ITEMS) await dbPut(item);
+    }
+    localStorage.setItem('project11_seeded', '1');
+}
+
+function getMediaCategory(ext) {
+    const e = (ext || '').toLowerCase();
+    if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(e)) return 'image';
+    if (['mp4', 'webm', 'ogg', 'mov'].includes(e)) return 'video';
+    if (['mp3', 'wav', 'm4a', 'aac'].includes(e)) return 'audio';
+    return 'document';
+}
+
+function formatSize(bytes) {
+    if (!bytes) return '-';
+    if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    return (bytes / 1024).toFixed(1) + ' KB';
+}
+
+function esc(str) {
+    const d = document.createElement('div');
+    d.textContent = str || '';
+    return d.innerHTML;
+}
+
+function showNotice(text, type = 'success') {
+    const area = document.getElementById('noticeArea');
+    area.innerHTML = `<div class="notice notice-${type}"><span>${esc(text)}</span><button type="button" class="notice-close" onclick="this.parentElement.remove()">&times;</button></div>`;
+}
+
+function openLightbox(type, url, title, fileName) {
+    const box = document.getElementById('lightbox');
+    const content = document.getElementById('lightboxContent');
+    const caption = document.getElementById('lightboxCaption');
+
+    if (type === 'image') {
+        content.innerHTML = `<img src="${url}" alt="${esc(title)}">`;
+    } else if (type === 'video') {
+        content.innerHTML = `<video controls autoplay><source src="${url}"></video>`;
+    }
+    caption.textContent = `${title} (${fileName})`;
+    box.classList.add('open');
+}
+
+function closeLightbox() {
+    const box = document.getElementById('lightbox');
+    document.getElementById('lightboxContent').innerHTML = '';
+    box.classList.remove('open');
+}
+
+function openUploadModal() {
+    document.getElementById('modalTitle').textContent = 'Unggah Berkas Baru';
+    document.getElementById('editId').value = '';
+    document.getElementById('mediaForm').reset();
+    document.getElementById('mediaFile').required = true;
+    document.getElementById('fileFieldGroup').style.display = 'block';
+    document.getElementById('formModal').classList.add('open');
+}
+
+function openEditModal(id) {
+    const item = allItems.find((x) => x.id === id);
+    if (!item) return;
+    document.getElementById('modalTitle').textContent = 'Ubah Informasi Berkas';
+    document.getElementById('editId').value = String(item.id);
+    document.getElementById('mediaTitle').value = item.title;
+    document.getElementById('mediaDesc').value = item.description || '';
+    document.getElementById('mediaFile').required = false;
+    document.getElementById('fileFieldGroup').style.display = 'none';
+    document.getElementById('formModal').classList.add('open');
+}
+
+function closeModal() {
+    document.getElementById('formModal').classList.remove('open');
+}
+
+async function handleDelete(id) {
+    if (!confirm('Hapus berkas ini dari koleksi?')) return;
+    await dbDelete(id);
+    showNotice('Berkas telah dihapus dari koleksi.', 'info');
+    await loadAndRender();
+}
+
+function render() {
+    const counts = { total: allItems.length, image: 0, video: 0, audio: 0, document: 0 };
+    allItems.forEach((item) => {
+        counts[getMediaCategory(item.extension)]++;
+    });
+
+    document.getElementById('totalCountHero').textContent = counts.total;
+    document.getElementById('cntAll').textContent = counts.total;
+    document.getElementById('cntImage').textContent = counts.image;
+    document.getElementById('cntVideo').textContent = counts.video;
+    document.getElementById('cntAudio').textContent = counts.audio;
+    document.getElementById('cntDocument').textContent = counts.document;
+
+    const query = document.getElementById('searchInput').value.trim().toLowerCase();
+    const filtered = allItems.filter((item) => {
+        const cat = getMediaCategory(item.extension);
+        const matchCat = currentFilter === 'all' || cat === currentFilter;
+        const haystack = `${item.title} ${item.file_name} ${item.extension} ${item.description || ''}`.toLowerCase();
+        return matchCat && (!query || haystack.includes(query));
+    });
+
+    const emptyState = document.getElementById('emptyState');
+    const noMatch = document.getElementById('noMatch');
+    const galleryGrid = document.getElementById('galleryGrid');
+    const indexList = document.getElementById('indexList');
+
+    emptyState.style.display = allItems.length === 0 ? 'block' : 'none';
+    noMatch.style.display = (allItems.length > 0 && filtered.length === 0) ? 'block' : 'none';
+
+    galleryGrid.style.display = (currentView === 'gallery' && filtered.length > 0) ? '' : 'none';
+    indexList.style.display = (currentView === 'list' && filtered.length > 0) ? 'block' : 'none';
+
+    galleryGrid.innerHTML = filtered.map((item) => {
+        const cat = getMediaCategory(item.extension);
+        const src = item.data_url || item.file_url;
+        let mediaHtml = '';
+
+        if (cat === 'image') {
+            mediaHtml = `
+                <img src="${src}" alt="${esc(item.title)}" loading="lazy" onclick="openLightbox('image', '${src.replace(/'/g, "\\'")}', '${esc(item.title).replace(/'/g, "\\'")}', '${esc(item.file_name).replace(/'/g, "\\'")}')">
+                <button type="button" class="zoom-trigger" onclick="openLightbox('image', '${src.replace(/'/g, "\\'")}', '${esc(item.title).replace(/'/g, "\\'")}', '${esc(item.file_name).replace(/'/g, "\\'")}')">Perbesar</button>
+            `;
+        } else if (cat === 'video') {
+            mediaHtml = `
+                <video controls preload="metadata" playsinline><source src="${src}"></video>
+                <button type="button" class="zoom-trigger" onclick="openLightbox('video', '${src.replace(/'/g, "\\'")}', '${esc(item.title).replace(/'/g, "\\'")}', '${esc(item.file_name).replace(/'/g, "\\'")}')">Layar Penuh</button>
+            `;
+        } else if (cat === 'audio') {
+            mediaHtml = `
+                <div class="audio-card-inner">
+                    <span class="audio-label">Rekaman Audio</span>
+                    <audio controls preload="metadata"><source src="${src}"></audio>
+                </div>
+            `;
+        } else {
+            mediaHtml = `
+                <a href="${src}" target="_blank" class="doc-card-inner">
+                    <span class="doc-ext">${esc(item.extension.toUpperCase())}</span>
+                    <span class="doc-link-text">Buka Dokumen</span>
+                </a>
+            `;
+        }
+
+        return `
+            <article class="gallery-item">
+                <div class="media-frame ${cat === 'video' ? 'is-video' : ''}">${mediaHtml}</div>
+                <div class="item-meta-top">
+                    <h2 class="item-title">${esc(item.title)}</h2>
+                    <span class="item-ext">${esc(item.extension)}</span>
+                </div>
+                ${item.description ? `<p class="item-desc">${esc(item.description)}</p>` : ''}
+                <div class="item-footer">
+                    <span>${formatSize(item.size_bytes)}</span>
+                    <div class="item-actions">
+                        <a href="javascript:void(0)" onclick="openEditModal(${item.id})" class="text-link">Ubah</a>
+                        <span>&middot;</span>
+                        <a href="javascript:void(0)" onclick="handleDelete(${item.id})" class="text-link danger">Hapus</a>
+                    </div>
+                </div>
+            </article>
+        `;
+    }).join('');
+
+    indexList.innerHTML = filtered.map((item) => {
+        const cat = getMediaCategory(item.extension);
+        const src = item.data_url || item.file_url;
+        return `
+            <div class="index-row">
+                <div class="index-thumb">
+                    ${cat === 'image' ? `<img src="${src}" alt="${esc(item.title)}">` : `<span>${esc(item.extension)}</span>`}
+                </div>
+                <div>
+                    <span class="index-title">${esc(item.title)}</span>
+                    ${item.description ? `<div class="index-sub">${esc(item.description.slice(0, 80))}</div>` : ''}
+                </div>
+                <div class="index-filename"><a href="${src}" target="_blank" class="text-link">${esc(item.file_name)}</a></div>
+                <div class="index-size">${formatSize(item.size_bytes)}</div>
+                <div class="item-actions" style="justify-content:flex-end;">
+                    <a href="javascript:void(0)" onclick="openEditModal(${item.id})" class="text-link">Ubah</a>
+                    <span>&middot;</span>
+                    <a href="javascript:void(0)" onclick="handleDelete(${item.id})" class="text-link danger">Hapus</a>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+async function loadAndRender() {
+    allItems = (await dbGetAll()).sort((a, b) => b.id - a.id);
+    render();
+}
+
+document.getElementById('openUploadBtn').addEventListener('click', openUploadModal);
+
+document.querySelectorAll('#tabFilters .tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('#tabFilters .tab-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        render();
+    });
+});
+
+document.getElementById('searchInput').addEventListener('input', render);
+
+document.getElementById('btnGallery').addEventListener('click', () => {
+    currentView = 'gallery';
+    document.getElementById('btnGallery').classList.add('active');
+    document.getElementById('btnList').classList.remove('active');
+    render();
+});
+
+document.getElementById('btnList').addEventListener('click', () => {
+    currentView = 'list';
+    document.getElementById('btnList').classList.add('active');
+    document.getElementById('btnGallery').classList.remove('active');
+    render();
+});
+
+document.getElementById('mediaForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const editId = document.getElementById('editId').value;
+    const title = document.getElementById('mediaTitle').value.trim();
+    const description = document.getElementById('mediaDesc').value.trim();
+
+    if (editId) {
+        const existing = allItems.find((x) => x.id === Number(editId));
+        if (existing) {
+            existing.title = title;
+            existing.description = description;
+            await dbPut(existing);
+            showNotice('Perubahan berhasil disimpan.');
+            closeModal();
+            await loadAndRender();
+        }
+        return;
+    }
+
+    const file = document.getElementById('mediaFile').files[0];
+    if (!file) return;
+    if (file.size > 15 * 1024 * 1024) {
+        alert('Ukuran berkas maksimal 15MB.');
+        return;
+    }
+
+    const ext = file.name.split('.').pop().toLowerCase();
+    const reader = new FileReader();
+    reader.onload = async () => {
+        const newItem = {
+            id: Date.now(),
+            title,
+            description,
+            file_name: file.name,
+            data_url: reader.result,
+            extension: ext,
+            size_bytes: file.size,
+            created_at: Date.now()
+        };
+        await dbPut(newItem);
+        showNotice('Karya baru berhasil diunggah ke koleksi.');
+        closeModal();
+        await loadAndRender();
+    };
+    reader.readAsDataURL(file);
+});
+
+(async () => {
+    await ensureSeeded();
+    await loadAndRender();
+})();
+</script>
+</body>
+</html>
